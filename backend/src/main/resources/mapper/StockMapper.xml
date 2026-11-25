@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.StockMapper">
+
+    <!-- 库存结果映射，关联商品表和分类表 -->
+    <resultMap id="stockResultMap" type="Stock">
+        <id property="id" column="id"/>
+        <result property="productId" column="product_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="warningThreshold" column="warning_threshold"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="productName" column="product_name"/>
+        <result property="categoryName" column="category_name"/>
+    </resultMap>
+
+    <!-- 查询所有库存记录，左连接商品表和分类表 -->
+    <select id="selectAll" resultMap="stockResultMap">
+        SELECT s.*, p.product_name, c.category_name
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND p.product_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="categoryId != null">
+                AND p.category_id = #{categoryId}
+            </if>
+        </where>
+        ORDER BY s.update_time DESC
+    </select>
+
+    <!-- 根据ID查询库存详情 -->
+    <select id="selectById" resultMap="stockResultMap">
+        SELECT s.*, p.product_name, c.category_name
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE s.id = #{id}
+    </select>
+
+    <!-- 根据商品ID查询库存 -->
+    <select id="selectByProductId" resultMap="stockResultMap">
+        SELECT s.*, p.product_name, c.category_name
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE s.product_id = #{productId}
+    </select>
+
+    <!-- 新增库存记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stock (product_id, quantity, warning_threshold, create_time, update_time)
+        VALUES (#{productId}, #{quantity}, #{warningThreshold}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新库存信息 -->
+    <update id="update">
+        UPDATE stock
+        <set>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="warningThreshold != null">warning_threshold = #{warningThreshold},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除库存记录 -->
+    <delete id="delete">
+        DELETE FROM stock WHERE id = #{id}
+    </delete>
+
+    <!-- 查询库存预警列表：库存数量 <= 预警阈值 -->
+    <select id="selectWarning" resultMap="stockResultMap">
+        SELECT s.*, p.product_name, c.category_name
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE s.quantity &lt;= s.warning_threshold
+        ORDER BY s.quantity ASC
+    </select>
+
+</mapper>

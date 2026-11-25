@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.BalanceLogMapper">
+
+    <resultMap id="balanceLogResultMap" type="BalanceLog">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="type" column="type"/>
+        <result property="amount" column="amount"/>
+        <result property="balance" column="balance"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="username" column="username"/>
+    </resultMap>
+
+    <!-- 插入余额流水 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO balance_log (user_id, type, amount, balance, order_no, remark, create_time)
+        VALUES (#{userId}, #{type}, #{amount}, #{balance}, #{orderNo}, #{remark}, NOW())
+    </insert>
+
+    <!-- 根据用户ID查询流水记录 -->
+    <select id="selectByUserId" resultMap="balanceLogResultMap">
+        SELECT bl.*, u.username
+        FROM balance_log bl
+        LEFT JOIN sys_user u ON bl.user_id = u.id
+        WHERE bl.user_id = #{userId}
+        ORDER BY bl.create_time DESC
+    </select>
+
+</mapper>

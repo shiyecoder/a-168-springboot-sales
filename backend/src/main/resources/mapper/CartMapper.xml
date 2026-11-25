@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.CartMapper">
+
+    <!-- 购物车结果映射，关联商品表和库存表 -->
+    <resultMap id="cartResultMap" type="Cart">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="productId" column="product_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="checked" column="checked"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="productName" column="product_name"/>
+        <result property="price" column="price"/>
+        <result property="unit" column="unit"/>
+        <result property="image" column="image"/>
+        <result property="productStatus" column="product_status"/>
+        <result property="stockQuantity" column="stock_quantity"/>
+    </resultMap>
+
+    <!-- 公共查询列（关联商品和库存） -->
+    <sql id="selectCartJoin">
+        SELECT c.*, p.product_name, p.price, p.unit, p.image, p.status AS product_status,
+               IFNULL(s.quantity, 0) AS stock_quantity
+        FROM cart c
+        LEFT JOIN product p ON c.product_id = p.id
+        LEFT JOIN stock s ON p.id = s.product_id
+    </sql>
+
+    <!-- 根据用户ID查询购物车列表 -->
+    <select id="selectByUserId" resultMap="cartResultMap">
+        <include refid="selectCartJoin"/>
+        WHERE c.user_id = #{userId}
+        ORDER BY c.update_time DESC
+    </select>
+
+    <!-- 根据用户ID和商品ID查询购物车记录 -->
+    <select id="selectByUserAndProduct" resultMap="cartResultMap">
+        <include refid="selectCartJoin"/>
+        WHERE c.user_id = #{userId} AND c.product_id = #{productId}
+    </select>
+
+    <!-- 新增购物车记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cart (user_id, product_id, quantity, checked, create_time, update_time)
+        VALUES (#{userId}, #{productId}, #{quantity}, #{checked}, NOW(), NOW())
+    </insert>
+
+    <!-- 动态更新购物车记录 -->
+    <update id="update">
+        UPDATE cart
+        <set>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="checked != null">checked = #{checked},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 增量更新商品数量 -->
+    <update id="updateQuantityIncrement">
+        UPDATE cart
+        SET quantity = quantity + #{quantity}, update_time = NOW()
+        WHERE user_id = #{userId} AND product_id = #{productId}
+    </update>
+
+    <!-- 根据ID删除购物车记录 -->
+    <delete id="delete">
+        DELETE FROM cart WHERE id = #{id}
+    </delete>
+
+    <!-- 根据用户ID和商品ID列表批量删除 -->
+    <delete id="deleteByUserAndProducts">
+        DELETE FROM cart
+        WHERE user_id = #{userId}
+        AND product_id IN
+        <foreach collection="productIds" item="productId" open="(" separator="," close=")">
+            #{productId}
+        </foreach>
+    </delete>
+
+    <!-- 更新单条记录的选中状态 -->
+    <update id="updateChecked">
+        UPDATE cart SET checked = #{checked}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新用户所有购物车记录的选中状态 -->
+    <update id="updateCheckedAll">
+        UPDATE cart SET checked = #{checked}, update_time = NOW() WHERE user_id = #{userId}
+    </update>
+
+    <!-- 统计用户购物车中的商品种类数 -->
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM cart WHERE user_id = #{userId}
+    </select>
+
+    <!-- 查询用户已选中的购物车记录 -->
+    <select id="selectCheckedByUserId" resultMap="cartResultMap">
+        <include refid="selectCartJoin"/>
+        WHERE c.user_id = #{userId} AND c.checked = 1
+        ORDER BY c.update_time DESC
+    </select>
+
+</mapper>

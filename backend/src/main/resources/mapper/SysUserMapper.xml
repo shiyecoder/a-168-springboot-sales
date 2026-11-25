@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.SysUserMapper">
+
+    <!-- 用户结果映射，关联角色表获取角色名称和编码 -->
+    <resultMap id="userResultMap" type="SysUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="realName" column="real_name"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="avatar" column="avatar"/>
+        <result property="balance" column="balance"/>
+        <result property="payPassword" column="pay_password"/>
+        <result property="roleId" column="role_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="roleName" column="role_name"/>
+        <result property="roleCode" column="role_code"/>
+    </resultMap>
+
+    <!-- 查询所有用户（支持关键词、状态、角色筛选），左连接角色表 -->
+    <select id="selectAll" resultMap="userResultMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (u.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+            <if test="roleId != null">
+                AND u.role_id = #{roleId}
+            </if>
+        </where>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 根据ID查询用户详情 -->
+    <select id="selectById" resultMap="userResultMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+    </select>
+
+    <!-- 根据用户名查询用户（用于登录验证） -->
+    <select id="selectByUsername" resultMap="userResultMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.username = #{username}
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password, real_name, phone, email, avatar, balance, pay_password, role_id, status, create_time, update_time)
+        VALUES (#{username}, #{password}, #{realName}, #{phone}, #{email}, #{avatar}, #{balance}, #{payPassword}, #{roleId}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新用户信息 -->
+    <update id="update">
+        UPDATE sys_user
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="balance != null">balance = #{balance},</if>
+            <if test="payPassword != null">pay_password = #{payPassword},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="delete">
+        DELETE FROM sys_user WHERE id = #{id}
+    </delete>
+
+    <!-- 根据角色ID查询用户列表 -->
+    <select id="selectByRoleId" resultMap="userResultMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.role_id = #{roleId}
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 统计指定角色的用户数量 -->
+    <select id="countByRole" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE role_id = #{roleId}
+    </select>
+
+    <!-- 原子性更新余额 -->
+    <update id="updateBalance">
+        UPDATE sys_user
+        SET balance = balance + #{amount}, update_time = NOW()
+        WHERE id = #{id} AND balance + #{amount} >= 0
+    </update>
+
+    <!-- 悲观锁查询用户（用于支付场景） -->
+    <select id="selectByIdForUpdate" resultMap="userResultMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+        FOR UPDATE
+    </select>
+
+</mapper>

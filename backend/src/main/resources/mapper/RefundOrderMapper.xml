@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.RefundOrderMapper">
+
+    <resultMap id="refundResultMap" type="RefundOrder">
+        <id property="id" column="id"/>
+        <result property="refundNo" column="refund_no"/>
+        <result property="orderId" column="order_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="type" column="type"/>
+        <result property="reason" column="reason"/>
+        <result property="description" column="description"/>
+        <result property="amount" column="amount"/>
+        <result property="status" column="status"/>
+        <result property="rejectReason" column="reject_reason"/>
+        <result property="handlerId" column="handler_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="userName" column="user_name"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="handlerName" column="handler_name"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="refundResultMap">
+        SELECT r.*, u.real_name AS user_name, so.order_no AS order_no, h.real_name AS handler_name
+        FROM refund_order r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        LEFT JOIN sales_order so ON r.order_id = so.id
+        LEFT JOIN sys_user h ON r.handler_id = h.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (r.refund_no LIKE CONCAT('%', #{keyword}, '%') OR so.order_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="userId != null">
+                AND r.user_id = #{userId}
+            </if>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+        </where>
+        ORDER BY r.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="refundResultMap">
+        SELECT r.*, u.real_name AS user_name, so.order_no AS order_no, h.real_name AS handler_name
+        FROM refund_order r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        LEFT JOIN sales_order so ON r.order_id = so.id
+        LEFT JOIN sys_user h ON r.handler_id = h.id
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="selectByOrderId" resultMap="refundResultMap">
+        SELECT r.*, u.real_name AS user_name, so.order_no AS order_no, h.real_name AS handler_name
+        FROM refund_order r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        LEFT JOIN sales_order so ON r.order_id = so.id
+        LEFT JOIN sys_user h ON r.handler_id = h.id
+        WHERE r.order_id = #{orderId} AND r.status NOT IN (2, 5)
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO refund_order (refund_no, order_id, user_id, type, reason, description, amount, status, create_time, update_time)
+        VALUES (#{refundNo}, #{orderId}, #{userId}, #{type}, #{reason}, #{description}, #{amount}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE refund_order
+        <set>
+            <if test="type != null">type = #{type},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="rejectReason != null">reject_reason = #{rejectReason},</if>
+            <if test="handlerId != null">handler_id = #{handlerId},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fruitsales.mapper.ProductReviewMapper">
+
+    <resultMap id="reviewResultMap" type="ProductReview">
+        <id property="id" column="id"/>
+        <result property="productId" column="product_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="rating" column="rating"/>
+        <result property="content" column="content"/>
+        <result property="images" column="images"/>
+        <result property="isAnonymous" column="is_anonymous"/>
+        <result property="createTime" column="create_time"/>
+        <result property="userName" column="user_name"/>
+        <result property="userAvatar" column="user_avatar"/>
+    </resultMap>
+
+    <select id="selectByProductId" resultMap="reviewResultMap">
+        SELECT r.*,
+               CASE WHEN r.is_anonymous = 1 THEN '匿名用户' ELSE u.username END AS user_name,
+               CASE WHEN r.is_anonymous = 1 THEN NULL ELSE u.avatar END AS user_avatar
+        FROM product_review r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        WHERE r.product_id = #{productId}
+        ORDER BY r.create_time DESC
+    </select>
+
+    <select id="selectByOrderIdAndProductId" resultMap="reviewResultMap">
+        SELECT r.*,
+               u.username AS user_name,
+               u.avatar AS user_avatar
+        FROM product_review r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        WHERE r.order_id = #{orderId} AND r.product_id = #{productId}
+    </select>
+
+    <select id="selectStatsByProductId" resultType="java.util.Map">
+        SELECT COUNT(*) AS total_count,
+               IFNULL(AVG(rating), 0) AS avg_rating,
+               SUM(CASE WHEN rating = 5 THEN 1 ELSE 0 END) AS five_star,
+               SUM(CASE WHEN rating = 4 THEN 1 ELSE 0 END) AS four_star,
+               SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END) AS three_star,
+               SUM(CASE WHEN rating = 2 THEN 1 ELSE 0 END) AS two_star,
+               SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) AS one_star
+        FROM product_review
+        WHERE product_id = #{productId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product_review (product_id, user_id, order_id, rating, content, images, is_anonymous, create_time)
+        VALUES (#{productId}, #{userId}, #{orderId}, #{rating}, #{content}, #{images}, #{isAnonymous}, NOW())
+    </insert>
+
+    <select id="countByProductId" resultType="int">
+        SELECT COUNT(*) FROM product_review WHERE product_id = #{productId}
+    </select>
+
+    <select id="avgRatingByProductId" resultType="java.lang.Double">
+        SELECT IFNULL(AVG(rating), 0) FROM product_review WHERE product_id = #{productId}
+    </select>
+
+</mapper>
